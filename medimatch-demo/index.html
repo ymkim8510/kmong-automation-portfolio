@@ -1,0 +1,864 @@
+<!doctype html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>메디매치 데모</title>
+<style>
+:root {
+  --ground: #F6F7F9;
+  --card: #FFFFFF;
+  --fill: #F1F3F5;
+  --text: #111214;
+  --quiet: #666B73;
+  --faint: #9AA0A8;
+  --key: #111214;
+  --on-key: #FFFFFF;
+  --ok: #137A4B;
+  --ok-bg: #E8F5EE;
+  --warn: #A35A00;
+  --warn-bg: #FFF3E0;
+  --bad: #C62828;
+  --bad-bg: #FDECEC;
+  --info: #1D4ED8;
+  --info-bg: #EBF2FF;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ground: #101114;
+    --card: #1B1D22;
+    --fill: rgba(255,255,255,.08);
+    --text: #F4F5F7;
+    --quiet: #B0B5C0;
+    --faint: #7E8490;
+    --key: #F4F5F7;
+    --on-key: #111214;
+    --ok: #5BD197;
+    --ok-bg: rgba(91,209,151,.14);
+    --warn: #FFB85C;
+    --warn-bg: rgba(255,184,92,.14);
+    --bad: #FF7B7B;
+    --bad-bg: rgba(255,123,123,.14);
+    --info: #8BB4FF;
+    --info-bg: rgba(139,180,255,.14);
+  }
+}
+* { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--ground);
+  color: var(--text);
+  font-family: Pretendard, -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+  -webkit-tap-highlight-color: transparent;
+}
+.wrap {
+  max-width: 920px;
+  margin: 0 auto;
+  padding: 18px 16px calc(32px + env(safe-area-inset-bottom));
+}
+.topbar {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+h1 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.sub {
+  font-size: 12px;
+  color: var(--quiet);
+}
+.seg {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  background: var(--card);
+  padding: 5px;
+  border-radius: 16px;
+  margin-bottom: 16px;
+}
+.seg button {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--quiet);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  min-height: 44px;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: transform .12s ease-out, background .15s ease-out, color .15s ease-out;
+}
+.seg button.active {
+  background: var(--key);
+  color: var(--on-key);
+}
+.seg button:active, .btn:active, .chip:active, .step-btn:active, .row-tap:active {
+  transform: scale(.97);
+}
+.panel { display: none; }
+.panel.active { display: block; }
+.card {
+  background: var(--card);
+  border-radius: 20px;
+  padding: 18px;
+  margin-bottom: 14px;
+}
+.card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.card-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.kpis {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+.kpi {
+  background: var(--fill);
+  border-radius: 14px;
+  padding: 12px;
+  min-width: 0;
+}
+.kpi-label {
+  font-size: 12px;
+  color: var(--quiet);
+  margin-bottom: 4px;
+}
+.kpi-val {
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+.kpi-val .unit {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--quiet);
+  margin-left: 2px;
+}
+.kpi-val.bad { color: var(--bad); }
+.kpi-val.ok { color: var(--ok); }
+.kpi-val.warn { color: var(--warn); }
+.chips {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  margin-bottom: 12px;
+  scrollbar-width: none;
+  min-width: 0;
+}
+.chips::-webkit-scrollbar { display: none; }
+.chip {
+  appearance: none;
+  border: 0;
+  flex: 0 0 auto;
+  min-height: 36px;
+  padding: 0 13px;
+  border-radius: 999px;
+  background: var(--fill);
+  color: var(--quiet);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.chip.active {
+  background: var(--key);
+  color: var(--on-key);
+}
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.item-row {
+  background: var(--fill);
+  border-radius: 14px;
+  overflow: hidden;
+}
+.row-tap {
+  appearance: none;
+  border: 0;
+  width: 100%;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  padding: 13px 14px;
+  min-height: 54px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  cursor: pointer;
+}
+.row-main { min-width: 0; flex: 1; }
+.row-title {
+  font-size: 14px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.row-meta {
+  font-size: 12px;
+  color: var(--quiet);
+  margin-top: 3px;
+}
+.row-amt {
+  text-align: right;
+  flex-shrink: 0;
+}
+.amt-num {
+  font-size: 14px;
+  font-weight: 700;
+}
+.amt-sub {
+  font-size: 11px;
+  color: var(--quiet);
+  margin-top: 2px;
+}
+.tag {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+}
+.tag.ok { background: var(--ok-bg); color: var(--ok); }
+.tag.warn { background: var(--warn-bg); color: var(--warn); }
+.tag.bad { background: var(--bad-bg); color: var(--bad); }
+.tag.info { background: var(--info-bg); color: var(--info); }
+.detail {
+  padding: 0 14px 14px;
+  font-size: 13px;
+  color: var(--text);
+  display: none;
+}
+.item-row.open .detail { display: block; }
+.grid3 {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.mini-box {
+  background: var(--card);
+  border-radius: 10px;
+  padding: 8px 9px;
+}
+.mini-box .lbl { font-size: 11px; color: var(--quiet); }
+.mini-box .val { font-size: 13px; font-weight: 700; margin-top: 2px; }
+.note-line {
+  font-size: 12px;
+  color: var(--quiet);
+  line-height: 1.5;
+  margin: 0 0 10px;
+}
+.detail-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.check-btn {
+  appearance: none;
+  border: 0;
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.check-btn.done {
+  background: var(--ok-bg);
+  color: var(--ok);
+}
+.btn-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.btn {
+  appearance: none;
+  border: 0;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 12px;
+  background: var(--key);
+  color: var(--on-key);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  text-decoration: none;
+}
+.btn.secondary {
+  background: var(--fill);
+  color: var(--text);
+}
+.btn.full { width: 100%; }
+.upload-box {
+  background: var(--fill);
+  border-radius: 16px;
+  padding: 16px;
+  text-align: center;
+  margin-bottom: 12px;
+}
+.upload-box input[type=file] {
+  display: none;
+}
+.preview-img {
+  width: 100%;
+  max-height: 200px;
+  object-fit: cover;
+  border-radius: 12px;
+  margin-top: 10px;
+  display: none;
+}
+.preview-img.show { display: block; }
+.inv-row {
+  background: var(--fill);
+  border-radius: 14px;
+  padding: 12px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.inv-main { min-width: 0; flex: 1; }
+.inv-name { font-size: 14px; font-weight: 700; }
+.inv-code { font-size: 12px; color: var(--quiet); margin-top: 2px; }
+.inv-diff { font-size: 12px; font-weight: 600; margin-top: 4px; }
+.inv-diff.bad { color: var(--bad); }
+.inv-diff.ok { color: var(--ok); }
+.stepper {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.step-btn {
+  appearance: none;
+  border: 0;
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
+  background: var(--card);
+  color: var(--text);
+  font: inherit;
+  font-size: 18px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.step-val {
+  min-width: 28px;
+  text-align: center;
+  font-size: 15px;
+  font-weight: 700;
+}
+.slider-wrap {
+  margin: 10px 0 6px;
+}
+input[type=range] {
+  width: 100%;
+  accent-color: var(--key);
+  height: 28px;
+}
+.plan-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 11px 0;
+  font-size: 14px;
+}
+.plan-row .muted { color: var(--quiet); font-size: 12px; }
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(20px + env(safe-area-inset-bottom));
+  transform: translateX(-50%) translateY(16px);
+  background: var(--key);
+  color: var(--on-key);
+  padding: 10px 16px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .18s ease-out, transform .18s ease-out;
+  z-index: 20;
+}
+.toast.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+@media (min-width: 720px) {
+  .two-col {
+    display: grid;
+    grid-template-columns: 1.05fr .95fr;
+    gap: 14px;
+    align-items: start;
+  }
+}
+@media (max-width: 420px) {
+  .kpi-val { font-size: 16px; }
+  .grid3 { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <div>
+      <h1>메디매치 데모</h1>
+      <div class="sub">가상 데이터 기반 · 의료기기 월말 마감 자동화 체험판</div>
+    </div>
+    <span class="tag info">MVP v0.1</span>
+  </div>
+
+  <div class="seg" role="tablist">
+    <button class="active" data-tab="recon">3-Way 대사</button>
+    <button data-tab="inv">사진 재고 실사</button>
+    <button data-tab="biz">요금·수익 계산</button>
+  </div>
+
+  <!-- TAB 1: 3-WAY RECON -->
+  <section id="tab-recon" class="panel active">
+    <div class="card">
+      <div class="card-head">
+        <h2 class="card-title">2026년 12월 마감 요약</h2>
+        <span class="sub" id="reconDoneCount">확인 0 / 6</span>
+      </div>
+      <div class="kpis">
+        <div class="kpi">
+          <div class="kpi-label">출고 합계</div>
+          <div class="kpi-val" id="kpiShip">0<span class="unit">만</span></div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">조정 필요</div>
+          <div class="kpi-val bad" id="kpiIssues">0<span class="unit">건</span></div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">AR 미수 잔액</div>
+          <div class="kpi-val warn" id="kpiAr">0<span class="unit">만</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h2 class="card-title">출고 ↔ 정산서 ↔ AR 원장</h2>
+        <button class="btn secondary" id="exportReconBtn" style="min-height:36px;font-size:12px;padding:0 12px;">CSV 받기</button>
+      </div>
+      <div class="chips" id="filterChips">
+        <button class="chip active" data-filter="all">전체</button>
+        <button class="chip" data-filter="diff">단가·수량 차이</button>
+        <button class="chip" data-filter="partial">부분입금</button>
+        <button class="chip" data-filter="rounding">끝전</button>
+        <button class="chip" data-filter="ok">정상 일치</button>
+      </div>
+      <div class="list" id="reconList"></div>
+    </div>
+  </section>
+
+  <!-- TAB 2: PHOTO INVENTORY -->
+  <section id="tab-inv" class="panel">
+    <div class="card">
+      <div class="card-head">
+        <h2 class="card-title">라벨 사진 실사 체험</h2>
+        <span class="sub" id="invExpireBadge">임박 0건</span>
+      </div>
+      <div class="upload-box">
+        <input type="file" id="photoInput" accept="image/*">
+        <p class="note-line" style="margin-bottom:10px;">
+          실제 제품 라벨 사진을 고르거나(화면에만 미리보기, 외부 전송 없음),<br>
+          아래 버튼으로 가상 스캔 결과를 바로 확인해 보세요.
+        </p>
+        <div class="btn-row" style="justify-content:center;">
+          <button class="btn secondary" id="pickPhotoBtn">사진 선택</button>
+          <button class="btn" id="simScanBtn">가상 스캔 채우기</button>
+        </div>
+        <img id="photoPreview" class="preview-img" alt="선택한 라벨 사진 미리보기">
+      </div>
+      <div class="kpis">
+        <div class="kpi">
+          <div class="kpi-label">실사 품목</div>
+          <div class="kpi-val" id="invTotalItems">4<span class="unit">종</span></div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">장부 차이</div>
+          <div class="kpi-val bad" id="invDiffCount">0<span class="unit">건</span></div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">유효기간 90일↓</div>
+          <div class="kpi-val warn" id="invSoonCount">0<span class="unit">종</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h2 class="card-title">추출된 UDI·LOT·유효기간</h2>
+        <button class="btn secondary" id="exportInvBtn" style="min-height:36px;font-size:12px;padding:0 12px;">CSV 받기</button>
+      </div>
+      <div class="list" id="invList"></div>
+    </div>
+  </section>
+
+  <!-- TAB 3: BIZ / PRICING -->
+  <section id="tab-biz" class="panel">
+    <div class="two-col">
+      <div class="card">
+        <h2 class="card-title" style="margin-bottom:8px;">월 구독 수익 시뮬레이터</h2>
+        <p class="note-line">슬라이더를 움직여 목표 고객 수별 예상 월 매출을 확인하세요.</p>
+        <div class="kpi" style="margin:12px 0;">
+          <div class="kpi-label">예상 월 매출 (프로 월 5.9만 기준)</div>
+          <div class="kpi-val ok" id="mrrVal" style="font-size:28px;">118<span class="unit">만 원</span></div>
+          <div class="sub" id="mrrSub" style="margin-top:4px;">연 환산 1,416만 원 · 구독 고객 20곳</div>
+        </div>
+        <div class="slider-wrap">
+          <input type="range" id="custSlider" min="5" max="100" step="5" value="20">
+          <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--quiet);">
+            <span>5곳</span><span id="custLabel">20곳</span><span>100곳</span>
+          </div>
+        </div>
+        <div class="chips" id="tierChips" style="margin-top:12px;">
+          <button class="chip" data-price="39000">스타터 3.9만</button>
+          <button class="chip active" data-price="59000">프로 5.9만</button>
+          <button class="chip" data-price="89000">팀 8.9만</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 class="card-title" style="margin-bottom:10px;">국내 경쟁사 대비 포지션</h2>
+        <div class="plan-row">
+          <div><strong>메디ERP</strong><div class="muted">기본 매출·UDI 엑셀</div></div>
+          <div>9,900~19,900원</div>
+        </div>
+        <div class="plan-row">
+          <div><strong>ProofHR</strong><div class="muted">병의원 노무·근로계약</div></div>
+          <div>20,900원~</div>
+        </div>
+        <div class="plan-row">
+          <div><strong>메디챗</strong><div class="muted">환자 카톡 서류 발급</div></div>
+          <div>5.5~8.8만 원</div>
+        </div>
+        <div class="plan-row">
+          <div><strong>네뷸라 ERP</strong><div class="muted">의료기기 풀 ERP</div></div>
+          <div>4.9~29만 원</div>
+        </div>
+        <div class="plan-row">
+          <div><strong>메디매치 (우리)</strong><div class="muted">3-Way 대사·사진 실사</div></div>
+          <div style="color:var(--ok);font-weight:700;">3.9~8.9만 원</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 class="card-title" style="margin-bottom:8px;">다음 액션</h2>
+      <p class="note-line">이 데모를 보고 고치고 싶은 항목이나 실제 기능 개발을 바로 요청해 보세요.</p>
+      <a class="btn full" href="prompt:메디매치 데모 보고 왔어요. 다음 단계(실제 수요 검증 페이지 문구 또는 Python 엑셀 대조 스크립트) 진행해 주세요.">다음 단계 진행 요청하기</a>
+    </div>
+  </section>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  const RECON_DATA = [
+    {
+      id: "r1",
+      name: "○○대학병원 (간납 A사)",
+      tag: "diff",
+      tagLabel: "단가·수량 차이",
+      ship: 14200000,
+      settle: 13850000,
+      ar: 14200000,
+      reason: "봉합사 5박스 반품이 간납사 정산서에 차감됐으나 자사 출고·AR 원장에 미반영(-350,000원)."
+    },
+    {
+      id: "r2",
+      name: "한빛정형외과의원",
+      tag: "partial",
+      tagLabel: "부분입금",
+      ship: 4800000,
+      settle: 4800000,
+      ar: 1800000,
+      reason: "정산 금액은 일치. 12/15 300만 원 부분 입금 후 잔액 180만 원 미회수(D+10)."
+    },
+    {
+      id: "r3",
+      name: "새롬메디칼 대리점",
+      tag: "ok",
+      tagLabel: "정상 일치",
+      ship: 8650000,
+      settle: 8650000,
+      ar: 0,
+      reason: "출고·정산서·AR 입금 완료까지 전액 일치."
+    },
+    {
+      id: "r4",
+      name: "푸른척추병원 (간납 B사)",
+      tag: "rounding",
+      tagLabel: "끝전 차이",
+      ship: 6320008,
+      settle: 6320000,
+      ar: 8,
+      reason: "부가세 원단위 절사 차이 8원. 끝전 정리로 일괄 마감 권장."
+    },
+    {
+      id: "r5",
+      name: "평택중앙의원",
+      tag: "diff",
+      tagLabel: "단가·수량 차이",
+      ship: 3100000,
+      settle: 2950000,
+      ar: 3100000,
+      reason: "신규 단가 할인(-150,000원)이 정산서에만 선반영됨. 매출 조정 전표 필요."
+    },
+    {
+      id: "r6",
+      name: "성모연합내과",
+      tag: "ok",
+      tagLabel: "정상 일치",
+      ship: 5400000,
+      settle: 5400000,
+      ar: 0,
+      reason: "출고·정산서·AR 원장 전액 일치."
+    }
+  ];
+
+  const INV_DATA = [
+    { id: "i1", name: "멸균 수술용 장갑 (7.5)", udi: "08801234567891", lot: "LT2610A", exp: "2027-02-15", book: 20, soon: true },
+    { id: "i2", name: "흡수성 봉합사 3-0", udi: "08809876543210", lot: "LT2608C", exp: "2028-06-30", book: 15, soon: false },
+    { id: "i3", name: "카테터 세트 16Fr", udi: "08805555123456", lot: "LT2512B", exp: "2027-03-05", book: 8, soon: true },
+    { id: "i4", name: "드레싱 밴드 10×10", udi: "08807777654321", lot: "LT2611D", exp: "2029-01-20", book: 30, soon: false }
+  ];
+
+  function lsGet(k, fb){
+    try { const v = localStorage.getItem(k); return v === null ? fb : v; } catch(e){ return fb; }
+  }
+  function lsSet(k, v){
+    try { localStorage.setItem(k, String(v)); } catch(e){}
+  }
+  function fmtWon(n){
+    return Number(n).toLocaleString("ko-KR") + "원";
+  }
+  function toast(msg){
+    const el = document.getElementById("toast");
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(toast._t);
+    toast._t = setTimeout(() => el.classList.remove("show"), 1800);
+  }
+  function downloadCsv(name, rows){
+    const csv = "\uFEFF" + rows.map(r => r.map(v => `"${String(v).replace(/"/g,'""')}"`).join(",")).join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    toast("CSV 파일로 저장했어요");
+  }
+
+  // Tabs
+  const activeTab = sessionStorage.getItem("mm_tab") || "recon";
+  function setTab(name){
+    document.querySelectorAll(".seg button").forEach(b => b.classList.toggle("active", b.dataset.tab === name));
+    document.querySelectorAll(".panel").forEach(p => p.classList.toggle("active", p.id === "tab-" + name));
+    sessionStorage.setItem("mm_tab", name);
+  }
+  document.querySelectorAll(".seg button").forEach(b => b.addEventListener("click", () => setTab(b.dataset.tab)));
+  setTab(activeTab);
+
+  // RECON
+  let curFilter = "all";
+  function renderRecon(){
+    const list = document.getElementById("reconList");
+    list.innerHTML = "";
+    let shipSum = 0, arSum = 0, issueCnt = 0, doneCnt = 0;
+
+    RECON_DATA.forEach(item => {
+      shipSum += item.ship;
+      arSum += item.ar;
+      if (item.tag !== "ok") issueCnt++;
+      const isDone = lsGet("mm_done_" + item.id, "0") === "1";
+      if (isDone) doneCnt++;
+      if (curFilter !== "all" && item.tag !== curFilter) return;
+
+      const wrap = document.createElement("div");
+      wrap.className = "item-row";
+      const tagClass = item.tag === "ok" ? "ok" : item.tag === "diff" ? "bad" : item.tag === "partial" ? "warn" : "info";
+      const diff = item.settle - item.ship;
+      wrap.innerHTML = `
+        <button class="row-tap" type="button">
+          <div class="row-main">
+            <div class="row-title">${item.name} <span class="tag ${tagClass}">${item.tagLabel}</span>${isDone ? ' <span class="tag ok">확인됨</span>' : ''}</div>
+            <div class="row-meta">출고 ${fmtWon(item.ship)} · 정산 ${fmtWon(item.settle)}</div>
+          </div>
+          <div class="row-amt">
+            <div class="amt-num">${diff === 0 ? "0원" : (diff > 0 ? "+" : "") + diff.toLocaleString("ko-KR") + "원"}</div>
+            <div class="amt-sub">AR ${item.ar.toLocaleString("ko-KR")}원</div>
+          </div>
+        </button>
+        <div class="detail">
+          <div class="grid3">
+            <div class="mini-box"><div class="lbl">자사 출고</div><div class="val">${fmtWon(item.ship)}</div></div>
+            <div class="mini-box"><div class="lbl">거래처 정산</div><div class="val">${fmtWon(item.settle)}</div></div>
+            <div class="mini-box"><div class="lbl">AR 잔고</div><div class="val">${fmtWon(item.ar)}</div></div>
+          </div>
+          <p class="note-line">${item.reason}</p>
+          <div class="detail-actions">
+            <span class="sub">확인 상태는 자동 저장돼요</span>
+            <button class="check-btn ${isDone ? "done" : ""}" type="button">${isDone ? "확인 완료 ✓" : "확인 처리"}</button>
+          </div>
+        </div>
+      `;
+      wrap.querySelector(".row-tap").addEventListener("click", () => wrap.classList.toggle("open"));
+      wrap.querySelector(".check-btn").addEventListener("click", () => {
+        const next = lsGet("mm_done_" + item.id, "0") === "1" ? "0" : "1";
+        lsSet("mm_done_" + item.id, next);
+        renderRecon();
+        toast(next === "1" ? "확인 완료로 저장했어요" : "확인 해제했어요");
+      });
+      list.appendChild(wrap);
+    });
+
+    document.getElementById("kpiShip").innerHTML = Math.round(shipSum / 10000).toLocaleString("ko-KR") + '<span class="unit">만</span>';
+    document.getElementById("kpiIssues").innerHTML = issueCnt + '<span class="unit">건</span>';
+    document.getElementById("kpiAr").innerHTML = Math.round(arSum / 10000).toLocaleString("ko-KR") + '<span class="unit">만</span>';
+    document.getElementById("reconDoneCount").textContent = `확인 ${doneCnt} / ${RECON_DATA.length}`;
+  }
+  document.querySelectorAll("#filterChips .chip").forEach(c => c.addEventListener("click", () => {
+    document.querySelectorAll("#filterChips .chip").forEach(x => x.classList.toggle("active", x === c));
+    curFilter = c.dataset.filter;
+    renderRecon();
+  }));
+  document.getElementById("exportReconBtn").addEventListener("click", () => {
+    const rows = [["거래처", "상태", "자사출고", "거래처정산", "차이", "AR잔고", "확인여부", "사유"]];
+    RECON_DATA.forEach(i => rows.push([i.name, i.tagLabel, i.ship, i.settle, i.settle - i.ship, i.ar, lsGet("mm_done_" + i.id, "0") === "1" ? "확인" : "미확인", i.reason]));
+    downloadCsv("medimatch-3way-recon-demo.csv", rows);
+  });
+  renderRecon();
+
+  // INVENTORY
+  function renderInv(){
+    const list = document.getElementById("invList");
+    list.innerHTML = "";
+    let diffCnt = 0, soonCnt = 0;
+    INV_DATA.forEach(item => {
+      const qty = parseInt(lsGet("mm_qty_" + item.id, String(item.book)), 10);
+      const diff = qty - item.book;
+      if (diff !== 0) diffCnt++;
+      if (item.soon) soonCnt++;
+
+      const row = document.createElement("div");
+      row.className = "inv-row";
+      row.innerHTML = `
+        <div class="inv-main">
+          <div class="inv-name">${item.name} ${item.soon ? '<span class="tag warn">임박</span>' : ''}</div>
+          <div class="inv-code">UDI ${item.udi} · LOT ${item.lot} · EXP ${item.exp}</div>
+          <div class="inv-diff ${diff === 0 ? "ok" : "bad"}">장부 ${item.book}개 → ${diff === 0 ? "일치" : (diff > 0 ? "+" : "") + diff + "개 차이"}</div>
+        </div>
+        <div class="stepper">
+          <button class="step-btn" data-d="-1" type="button">−</button>
+          <div class="step-val">${qty}</div>
+          <button class="step-btn" data-d="1" type="button">+</button>
+        </div>
+      `;
+      row.querySelectorAll(".step-btn").forEach(b => b.addEventListener("click", () => {
+        const next = Math.max(0, qty + Number(b.dataset.d));
+        lsSet("mm_qty_" + item.id, next);
+        renderInv();
+      }));
+      list.appendChild(row);
+    });
+    document.getElementById("invDiffCount").innerHTML = diffCnt + '<span class="unit">건</span>';
+    document.getElementById("invSoonCount").innerHTML = soonCnt + '<span class="unit">종</span>';
+    document.getElementById("invExpireBadge").textContent = `임박 ${soonCnt}건`;
+  }
+  document.getElementById("pickPhotoBtn").addEventListener("click", () => document.getElementById("photoInput").click());
+  document.getElementById("photoInput").addEventListener("change", (e) => {
+    const f = e.target.files && e.target.files[0];
+    if (!f) return;
+    const img = document.getElementById("photoPreview");
+    img.src = URL.createObjectURL(f);
+    img.classList.add("show");
+    toast("사진 미리보기 완료 (데모 가상 목록 표시)");
+  });
+  document.getElementById("simScanBtn").addEventListener("click", () => {
+    lsSet("mm_qty_i1", 18);
+    lsSet("mm_qty_i2", 15);
+    lsSet("mm_qty_i3", 7);
+    lsSet("mm_qty_i4", 30);
+    renderInv();
+    toast("가상 스캔 완료 · 장부 차이 2건 감지!");
+  });
+  document.getElementById("exportInvBtn").addEventListener("click", () => {
+    const rows = [["품목", "UDI", "LOT", "유효기간", "장부수량", "실사수량", "차이", "임박여부"]];
+    INV_DATA.forEach(i => {
+      const q = parseInt(lsGet("mm_qty_" + i.id, String(i.book)), 10);
+      rows.push([i.name, i.udi, i.lot, i.exp, i.book, q, q - i.book, i.soon ? "90일이내" : "정상"]);
+    });
+    downloadCsv("medimatch-inventory-demo.csv", rows);
+  });
+  renderInv();
+
+  // BIZ
+  let price = parseInt(lsGet("mm_price", "59000"), 10);
+  const slider = document.getElementById("custSlider");
+  slider.value = lsGet("mm_cust", "20");
+  function renderBiz(){
+    const c = parseInt(slider.value, 10);
+    const mrr = Math.round((c * price) / 10000);
+    document.getElementById("custLabel").textContent = c + "곳";
+    document.getElementById("mrrVal").innerHTML = mrr.toLocaleString("ko-KR") + '<span class="unit">만 원</span>';
+    document.getElementById("mrrSub").textContent = `연 환산 ${(mrr * 12).toLocaleString("ko-KR")}만 원 · 구독 고객 ${c}곳`;
+    document.querySelectorAll("#tierChips .chip").forEach(ch => ch.classList.toggle("active", Number(ch.dataset.price) === price));
+  }
+  slider.addEventListener("input", () => { lsSet("mm_cust", slider.value); renderBiz(); });
+  document.querySelectorAll("#tierChips .chip").forEach(ch => ch.addEventListener("click", () => {
+    price = Number(ch.dataset.price);
+    lsSet("mm_price", price);
+    renderBiz();
+  }));
+  renderBiz();
+})();
+</script>
+</body>
+</html>
